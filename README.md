@@ -8,90 +8,102 @@ A timed challenge page that sits inside a Brightspace unit and submits to a norm
 
 There is nothing to install or host. You need edit access to a Brightspace course.
 
-**Steps:** [1. Create the assignment](#step-1-create-the-assignment) | [2. Create the page](#step-2-create-the-page) | [3. Add your questions](#step-3-add-your-questions) | [4. Link the assignment](#step-4-add-the-assignment-to-the-unit) | [5. Test](#step-5-test-it) | [Change the design](#optional-change-the-design-with-an-ai-app) | [Fix a problem](#fix-a-problem)
+**Steps:** [1. Choose your names](#step-1-choose-your-names) | [2. Create the assignment](#step-2-create-the-assignment) | [3. Create the page](#step-3-create-the-page) | [4. Fill in your details](#step-4-fill-in-your-details) | [5. Link the assignment](#step-5-add-the-assignment-to-the-unit) | [6. Test](#step-6-test-it) | [Change the design](#optional-change-the-design-with-an-ai-app) | [Fix a problem](#fix-a-problem)
 
-To copy from a grey box below, point at it and click the copy icon at its top right.
+Anything in `[SQUARE BRACKETS]` is for you to replace. To copy from a grey box, point at it and click the copy icon at its top right.
 
-## Step 1: Create the assignment
+## Step 1: Choose your names
+
+Pick two names that suit your module, and note them down.
+
+| Placeholder | What it is | Example |
+|---|---|---|
+| `[CHALLENGE TITLE]` | What students see on the challenge page | Week 3 Timed Challenge |
+| `[ASSIGNMENT NAME]` | The Brightspace assignment that receives their work. You, your tutors and your students all see this name | Week 3 Timed Challenge - Submission |
+
+## Step 2: Create the assignment
 
 1. In your course, go to **Assessment > Assignments** and create a new assignment.
-2. Copy this in as the name:
+2. Name it with your `[ASSIGNMENT NAME]`.
+3. Copy this in as the instructions, and put in your challenge title:
 
    ```text
-   Timed Challenge 1 - Check your submission
-   ```
-
-3. Copy this in as the instructions:
-
-   ```text
-   This page shows the work you have submitted. Do not upload anything here. To do the challenge, open Timed Challenge 1 in this unit.
+   This page shows the work you have submitted. Do not upload anything here. To do the challenge, open [CHALLENGE TITLE] in this unit.
    ```
 
 4. Choose file submission, with no limit on the number of files or the file types. Keep all submissions.
 5. Set the marks, for example out of 10.
 6. Make it **visible** and save. If it is hidden, students cannot submit.
 
-## Step 2: Create the page
+## Step 3: Create the page
 
 1. Open [timed-challenge-starter.html](timed-challenge-starter.html) and click **Copy raw file**, the copy icon above the code.
 2. In Brightspace, go to **Content** and open or create a unit.
-3. Choose **Create New** and add a page. Copy this in as the title:
-
-   ```text
-   Timed Challenge 1
-   ```
-
+3. Choose **Create New** and add a page. Title it with your `[CHALLENGE TITLE]`.
 4. In the editor toolbar, click **Source Code**, the `</>` button.
-5. Click in the box, press **Ctrl + A**, then **Ctrl + V** to replace everything with the code.
-6. Click **Save** in the box, then **Save and Close**. Make the page visible.
+5. Click in the box, press **Ctrl + A**, then **Ctrl + V** to replace everything with the code. Leave the box open for Step 4.
 
-The editor shows only "Loading the challenge". That is normal. The challenge appears when you view the page.
+## Step 4: Fill in your details
 
-## Step 3: Add your questions
-
-Edit the page and open **Source Code** again. Change only this block near the top:
+Scroll to the top of the box. Change only this block, replacing everything in square brackets, including the brackets:
 
 ```js
 const CHALLENGE = {
-title: "Timed Challenge 1",
+title: "[CHALLENGE TITLE]",
 intro: "Read each step, type your answers, paste your screenshot, then submit.",
 minutes: 15,
 lockAtZero: true,
-/* The exact name of the Brightspace assignment, in the same course, that receives the work. */
-assignment: "Timed Challenge 1 - Check your submission",
+/* Must be exactly the same as the name of your Brightspace assignment, in the same course. */
+assignment: "[ASSIGNMENT NAME]",
 steps: [
-{ type: "text", title: "Read and answer", text: "Your instructions here.", ask: "Your answer" },
-{ type: "image", title: "Show your work", text: "Your instructions here.", ask: "Your screenshot" },
-{ type: "text", title: "Explain your thinking", text: "Your question here.", ask: "Your explanation" }
+{ type: "text", title: "Read and answer", text: "[INSTRUCTIONS FOR STEP 1]", ask: "Your answer" },
+{ type: "image", title: "Show your work", text: "[INSTRUCTIONS FOR STEP 2]", ask: "Your screenshot" },
+{ type: "text", title: "Explain your thinking", text: "[QUESTION FOR STEP 3]", ask: "Your explanation" }
 ]
 };
 ```
+
+For example, the two names would become:
+
+```js
+title: "Week 3 Timed Challenge",
+```
+
+```js
+assignment: "Week 3 Timed Challenge - Submission",
+```
+
+**The assignment name must be exactly the same in both places.** Copy it from Brightspace rather than retyping it. This is how the page knows where to send the work.
 
 | Setting | What it does |
 |---|---|
 | `title`, `intro` | The heading and the line under it |
 | `minutes` | The time limit |
 | `lockAtZero` | `true` locks the answers when time runs out. `false` lets students carry on and shows the extra time |
-| `assignment` | Must match the assignment name from Step 1 exactly |
-| `steps` | One line per step. `"text"` is a typed answer, `"image"` is a screenshot |
+| `assignment` | Your `[ASSIGNMENT NAME]` from Step 1 |
+| `steps` | One line per step. `"text"` is a typed answer, `"image"` is a screenshot. You can change the step titles too |
 
 To add a step, copy one of these lines into the list. Every step except the last ends with a comma.
 
 ```js
-{ type: "text", title: "Step title", text: "Instructions for the student.", ask: "Your answer" },
+{ type: "text", title: "[STEP TITLE]", text: "[INSTRUCTIONS]", ask: "Your answer" },
 ```
 
 ```js
-{ type: "image", title: "Step title", text: "Instructions for the student.", ask: "Your screenshot" },
+{ type: "image", title: "[STEP TITLE]", text: "[INSTRUCTIONS]", ask: "Your screenshot" },
 ```
 
 Keep the quotation marks. To use a double quote inside your wording, type `\"`. Typed answers are limited to 1,500 characters each.
 
-## Step 4: Add the assignment to the unit
+When you are done, click **Save** in the box, then **Save and Close**. Make the page visible.
+
+The editor shows only "Loading the challenge". That is normal. The challenge appears when you view the page.
+
+## Step 5: Add the assignment to the unit
 
 In the same unit, choose **Add Existing** and add the assignment under the page. Students can then check what they sent.
 
-## Step 5: Test it
+## Step 6: Test it
 
 1. Click your name at the top right and choose **View as Student**. Staff accounts cannot submit.
 2. Open the page, do the challenge and submit. You should see "Submitted" and get a receipt email.
@@ -126,8 +138,8 @@ Each submission should contain:
    ```
 
 3. Check the app's preview. It should say "Preview only", because it is not in Brightspace yet.
-4. Copy the complete file it gives you and paste it in as in Step 2.
-5. Do Step 5 again. The preview cannot show whether Submit still works.
+4. Copy the complete file it gives you and paste it in as in Step 3. Check your names are still in the settings block.
+5. Do Step 6 again. The preview cannot show whether Submit still works.
 
 The PDF has its own colours, so ask for those separately if they should match. Do not paste student work or passwords into the AI app.
 
@@ -145,7 +157,7 @@ The PDF has its own colours, so ask for those separately if they should match. D
 
 | What you see | What to do |
 |---|---|
-| "The assignment for this challenge is not open to you yet" | Make the assignment visible, and check its name matches the `assignment` line exactly |
+| "No assignment named ... is open to you in this course" | Make the assignment visible, and check its name is exactly the same as the `assignment` line. If the message shows `[ASSIGNMENT NAME]`, you have not filled it in yet |
 | "Brightspace did not accept this from your login" | You are signed in as staff. Use View as Student |
 | "Preview only" | Open the page inside Brightspace |
 | The page stays on "Loading the challenge" | A quotation mark or comma is missing in the settings block |
@@ -157,4 +169,4 @@ The PDF has its own colours, so ask for those separately if they should match. D
 | [timed-challenge-starter.html](timed-challenge-starter.html) | The code to copy into Brightspace |
 | [demo-challenge.html](demo-challenge.html) | Demo version with a "skip ahead" button. Do not use it with students |
 
-The demo version was tested in a Brightspace sandbox using View as Student. The starter was tested against a simulated Brightspace, so do Step 5 before using it.
+The demo version was tested in a Brightspace sandbox using View as Student. The starter was tested against a simulated Brightspace, so do Step 6 before using it.

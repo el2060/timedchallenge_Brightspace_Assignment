@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Timed Challenge</title>
 <script>
-/* EDIT THIS PART ONLY. type is "text" or "image". */
+/* EDIT THIS PART ONLY. Replace everything in [SQUARE BRACKETS]. type is "text" or "image". */
 const CHALLENGE = {
-title: "Timed Challenge 1",
+title: "[CHALLENGE TITLE]",
 intro: "Read each step, type your answers, paste your screenshot, then submit.",
 minutes: 15,
 lockAtZero: true,
-/* The exact name of the Brightspace assignment, in the same course, that receives the work. */
-assignment: "Timed Challenge 1 - Check your submission",
+/* Must be exactly the same as the name of your Brightspace assignment, in the same course. */
+assignment: "[ASSIGNMENT NAME]",
 steps: [
-{ type: "text", title: "Read and answer", text: "The instructions for this step go here. Students read them, then type their answer in the box.", ask: "Your answer" },
-{ type: "image", title: "Show your work", text: "The instructions for the practical task go here. Students do the task, take a screenshot and paste it in the box.", ask: "Your screenshot" },
-{ type: "text", title: "Explain your thinking", text: "The reflection question goes here. Students explain what they did and why.", ask: "Your explanation" }
+{ type: "text", title: "Read and answer", text: "[INSTRUCTIONS FOR STEP 1]", ask: "Your answer" },
+{ type: "image", title: "Show your work", text: "[INSTRUCTIONS FOR STEP 2]", ask: "Your screenshot" },
+{ type: "text", title: "Explain your thinking", text: "[QUESTION FOR STEP 3]", ask: "Your explanation" }
 ]
 };
 </script>
@@ -108,7 +108,7 @@ const shell = html => `<div class="shell${S.view === "work" ? "" : " wide"}">${p
 const views = {
 start: () => shell(`<h1>${esc(C.title)}</h1><p class="lead">${esc(C.intro)} You have ${C.minutes} minutes from when you press Start.</p>
 ${L ? `<div class="me"><b>Signed in as</b><span>${esc(L.name)}</span></div>` : ""}
-<div class="row"><button class="main" id="begin">Start</button></div><p class="msg" id="msg" role="alert">${L && L.error || ""}</p>${L && L.staff ? `<p class="note">You are signed in as staff, so you can try the challenge but not submit it. To submit, choose View as Student in your account menu first.</p>` : ""}${L ? "" : `<p class="note">Preview only. Work is submitted when this page is opened in Brightspace.</p>`}`),
+<div class="row"><button class="main" id="begin">Start</button></div><p class="msg" id="msg" role="alert">${esc(L && L.error || "")}</p>${L && L.staff ? `<p class="note">You are signed in as staff, so you can try the challenge but not submit it. To submit, choose View as Student in your account menu first.</p>` : ""}${L ? "" : `<p class="note">Preview only. Work is submitted when this page is opened in Brightspace.</p>`}`),
 
 work: () => shell(`${C.steps.map((s, i) => `<section class="step" id="step${i}"><span class="num" id="num${i}">${i + 1}</span><div><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p></div><div class="ans">` +
 (s.type === "text" ? `<label>${esc(s.ask)}<textarea data-t="${i}" maxlength="1500">${esc(S.a[i])}</textarea></label>`
@@ -199,8 +199,8 @@ try {
 const v = await api("/d2l/api/versions/"), ver = p => v.find(x => x.ProductCode === p).LatestVersion;
 const me = await api("/d2l/api/lp/" + ver("lp") + "/users/whoami");
 L.name = (me.FirstName + " " + me.LastName).trim(); DRAFT += "-" + ou + "-" + me.Identifier + "-" + C.assignment;
-const base = "/d2l/api/le/" + ver("le") + "/" + ou + "/dropbox/folders/", f = (await api(base)).find(x => x.Name === C.assignment);
-if (!f) { L.error = "The assignment for this challenge is not open to you yet, so work cannot be submitted. Tell your tutor."; return; }
+const base = "/d2l/api/le/" + ver("le") + "/" + ou + "/dropbox/folders/", f = (await api(base)).find(x => x.Name.trim() === C.assignment.trim());
+if (!f) { L.error = `No assignment named "${C.assignment}" is open to you in this course, so work cannot be submitted. Tell your tutor.`; return; }
 L.url = base + f.Id + "/submissions/";
 L.staff = f.TotalUsers >= 0; L.error = "";
 } catch {}

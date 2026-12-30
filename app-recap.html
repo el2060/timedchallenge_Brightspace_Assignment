@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My recap</title>
+<script>
+/* EDIT THIS PART ONLY. It works with any app that uses the Brightspace kit. */
+const RECAP = {
+title: "My recap",
+/* Must be exactly the same as the assignment name in your app. */
+assignment: "[ASSIGNMENT NAME]"
+};
+</script>
+<style>
+:root{--ink:#14323f;--soft:#456270;--sky:#dff1f7;--card:#fff;--go:#ffb627;--ok:#1c7c54;--first:#7cc9a2;--no:#a3341f;--line:#d5e4ea}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--sky);color:var(--ink);font:1.0625rem/1.5 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+main{max-width:52rem;margin:auto;padding:clamp(1.5rem,5vw,3.5rem) 1.25rem 4rem}
+h1{font-size:clamp(2.2rem,7vw,3.4rem);line-height:1.05;letter-spacing:-.02em;margin:0 0 .8rem}
+h2{font-size:1.45rem;line-height:1.2;margin:0 0 .5rem}h3{font-size:1.05rem;margin:1rem 0 .2rem}
+p{margin:0 0 .8rem}ul{margin:.2rem 0 .8rem;padding-left:1.2rem}
+section{background:var(--card);border-radius:14px;padding:1.3rem 1.4rem;margin-top:1.1rem}
+button{font:inherit;font-weight:700;color:inherit;cursor:pointer;border:0;border-radius:12px;padding:.7rem 1.2rem;background:var(--card)}
+.go{background:var(--go)}.row{display:flex;flex-wrap:wrap;gap:.7rem;margin:1.2rem 0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+a{color:inherit}.ok{color:var(--ok);font-weight:700}.no{color:var(--no);font-weight:700}.note{color:var(--soft)}
+.bar{display:grid;grid-template-columns:8.5rem 1fr 4.5rem;gap:.8rem;align-items:center;margin:.35rem 0}
+.bar i{height:.9rem;border-radius:0 4px 4px 0;background:var(--ok);min-width:2px}.bar .a{background:var(--first)}.bar b{text-align:right}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.55rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}
+</style>
+</head>
+<body>
+<main id="app"><p>Loading. If this message stays, reload the page.</p></main>
+<script>
+/* ===== BRIGHTSPACE KIT: START. Do not change this part. ===== */
+const LMS = (() => {
+let base = "", me = { name: "Preview", staff: false, preview: true, error: "" }, KEY = "lms-preview", data = { start: 0, rows: [] };
+const get = async u => { const r = await fetch(u); if (!r.ok) throw r.status; return r; };
+const load = k => { try { return JSON.parse(localStorage.getItem(KEY + k)); } catch { return null; } };
+const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
+const list = x => Array.isArray(x) ? x : x ? [x] : [];
+
+/* Find out who is here and link to the assignment with this exact name. Call it once, before anything else. */
+async function connect(assignment) {
+  const course = (location.pathname.match(/\/enforced\/(\d+)/) || [])[1];
+  if (course) {
+    me = { name: "", staff: false, preview: false, error: "This page could not reach Brightspace. Reload it, or tell your tutor." };
+    try {
+      const v = await (await get("/d2l/api/versions/")).json(), ver = p => v.find(x => x.ProductCode === p).LatestVersion;
+      const who = await (await get("/d2l/api/lp/" + ver("lp") + "/users/whoami")).json(), all = "/d2l/api/le/" + ver("le") + "/" + course + "/dropbox/folders/";
+      me.name = (who.FirstName + " " + who.LastName).trim(); KEY = "lms-" + course + "-" + who.Identifier + "-" + assignment;
+      const f = (await (await get(all)).json()).find(x => x.Name.trim() === assignment.trim());
+      if (f) { base = all + f.Id + "/submissions/"; me.staff = f.TotalUsers >= 0; me.error = ""; }
+      else me.error = `No assignment named "${assignment}" is open to you in this course. Tell your tutor.`;
+    } catch {}
+  } else KEY += "-" + assignment;
+  data = load("-log") || data;
+  return me;
+}
+
+/* Record one action as one row of data. result is "right", "not yet" or "". */
+function log(item, action, value = "", result = "") {
+  if (!data.start) data.start = Date.now();
+  data.rows.push([Math.round((Date.now() - data.start) / 1000), item, action, String(value), result]); save("-log", data);
+}
+const cell = v => { v = String(v ?? ""); return '"' + (/^[=+@-]/.test(v) ? "'" : "") + v.replace(/"/g, '""') + '"'; };
+const toCSV = rows => "\ufeff" + rows.map(r => r.map(cell).join(",")).join("\r\n");
+function fromCSV(t) {
+  const out = []; let r = [], c = "", q = false; t = t.replace(/^\ufeff/, "");
+  const end = () => { r.push(c.replace(/^'(?=[=+@-])/, "")); c = ""; };
+  for (let i = 0; i < t.length; i++) { const x = t[i]; if (q) { if (x !== '"') c += x; else if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else if (x === '"') q = true; else if (x === ",") end(); else if (x === "\n") { end(); out.push(r); r = []; } else if (x !== "\r") c += x; }
+  if (c || r.length) { end(); out.push(r); } return out;
+}
+
+/* Send a readable summary, any files, and every logged row as data.csv. Returns the time it was received. */
+async function send(summary, files = []) {
+  if (me.error) throw new Error(me.error);
+  if (me.preview) return "";
+  const B = "lms" + Date.now() + Math.random().toString(36).slice(2), nl = "\r\n", clean = s => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.,'()@-]+/g, " ").trim();
+  const all = [[(clean(me.name) || "Student") + " - data.csv", "text/csv", new Blob([toCSV([["Seconds", "Item", "Action", "Value", "Result"], ...data.rows])])], ...files.map((f, i) => [`${i + 1} - ${clean(f.name) || "file"}`, f.type || "application/octet-stream", f])];
+  const parts = ["--" + B + nl + "Content-Type: application/json" + nl + nl + JSON.stringify({ Text: "", Html: summary }) + nl];
+  all.forEach(([n, t, b], i) => parts.push("--" + B + nl + `Content-Disposition: form-data; name="file${i}"; filename="${n}"` + nl + "Content-Type: " + t + nl + nl, b, nl));
+  parts.push("--" + B + "--" + nl);
+  let r; try { r = await fetch(base + "mysubmissions/", { method: "POST", headers: { "Content-Type": "multipart/mixed; boundary=" + B, "X-Csrf-Token": localStorage.getItem("XSRF.Token") }, body: new Blob(parts) }); } catch { throw new Error("Not sent. Check your connection and try again. Your work is still saved here."); }
+  if (r.status === 403) throw new Error(me.staff ? "Staff cannot submit. Choose View as Student in your account menu first." : "Brightspace did not accept this from your login. Tell your tutor.");
+  if (!r.ok) throw new Error("Not sent. Try again. Your work is still saved here.");
+  return new Date(r.headers.get("Date") || Date.now()).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true });
+}
+function restart() { data = { start: 0, rows: [] }; save("-log", null); }
+
+/* Read submissions back, oldest first: { date, rows, files }. */
+async function read(subs) {
+  const out = [];
+  for (const s of [...list(subs)].sort((a, b) => a.SubmissionDate < b.SubmissionDate ? -1 : 1)) {
+    const files = list(s.Files).filter(f => !f.IsDeleted).map(f => ({ name: f.FileName, url: base + s.Id + "/files/" + f.FileId })), d = files.find(f => /data\.csv$/i.test(f.name));
+    if (d) out.push({ date: new Date(s.SubmissionDate), rows: fromCSV(await (await get(d.url)).text()).slice(1).filter(r => r.length === 5), files: files.filter(f => f !== d) });
+  }
+  return out;
+}
+/* Students: their own work. */
+const mine = async () => read(list(await (await get(base + "mysubmissions/")).json()).flatMap(e => list(e.Submissions)));
+/* Staff: everyone's work. Brightspace returns only a student's own work if a student tries this. */
+async function everyone() {
+  const all = list(await (await get(base)).json()).filter(e => list(e.Submissions).length), out = []; let i = 0;
+  await Promise.all([1, 2, 3, 4].map(async () => { while (i < all.length) { const n = i++, e = all[n]; out[n] = { name: e.Entity.DisplayName || "Unnamed", student: e.Entity.Active !== false, work: await read(e.Submissions) }; } }));
+  return out.filter(p => p.work.length);
+}
+return { connect, log, send, restart, mine, everyone, save, load, toCSV };
+})();
+/* ===== BRIGHTSPACE KIT: END ===== */
+
+(() => {
+const app = document.getElementById("app"), $ = q => app.querySelector(q), esc = s => String(s).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";"), text = s => esc(s).replace(/\n/g, "<br>");
+const day = d => d.toLocaleString("en-GB", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true }), s = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const time = w => Math.max(0, ...w.rows.map(r => +r[0] || 0)), mins = n => `${Math.floor(n / 60)} min ${n % 60} s`;
+/* Group one piece of work by item: every answer, every reply, and the learning point. */
+function items(w) {
+  const m = new Map();
+  w.rows.forEach(([, item, action, value, result]) => {
+    if (!["Answered", "Replied", "Uploaded", "Learning point"].includes(action)) return;
+    if (!m.has(item)) m.set(item, { item, tries: [], replies: [], files: [], learn: "" }); const x = m.get(item);
+    if (action === "Answered") x.tries.push({ value, right: result === "right" }); if (action === "Replied") x.replies.push(value); if (action === "Uploaded") x.files.push(value); if (action === "Learning point") x.learn = value;
+  });
+  return m;
+}
+const status = x => !x || !x.tries.length ? "" : x.tries[0].right ? "Right first time" : x.tries.some(t => t.right) ? `Right after ${x.tries.findIndex(t => t.right) + 1} tries` : "Not yet";
+
+function student(work) {
+  if (!work.length) return app.innerHTML = `<h1>${esc(RECAP.title)}</h1><p>Nothing here yet. Finish the activity and send your work, then come back.</p>`;
+  const w = work[work.length - 1], all = [...items(w).values()], q = all.filter(x => x.tries.length), first = q.filter(x => x.tries[0].right).length;
+  app.innerHTML = `<h1>${esc(RECAP.title)}</h1><p>Sent on ${day(w.date)}. ${q.length ? `You got ${first} of ${q.length} right first time.` : ""}</p>` + all.map(x => {
+    const st = status(x);
+    return `<section><h2>${esc(x.item)}</h2>${st ? `<p class="${st === "Not yet" ? "no" : "ok"}">${st}</p>` : ""}${x.tries.length ? `<h3>What you chose</h3><ul>${x.tries.map(t => `<li>${esc(t.value)} <span class="${t.right ? "ok" : "no"}">(${t.right ? "right" : "not yet"})</span></li>`).join("")}</ul>` : ""}${x.replies.length ? `<h3>What you wrote</h3><p>${text(x.replies[x.replies.length - 1])}</p>` : ""}${x.files.length ? `<h3>What you added</h3><p>${esc(x.files[x.files.length - 1])}</p>` : ""}${x.learn ? `<p><strong>Remember:</strong> ${esc(x.learn)}</p>` : `<p class="note">You have not reached this learning point yet. Try again.</p>`}</section>`;
+  }).join("") + (w.files.length ? `<section><h2>Your files</h2><ul>${w.files.map(f => `<li><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a></li>`).join("")}</ul></section>` : "");
+}
+
+function teacher(everyone) {
+  const real = everyone.filter(p => p.student), test = !real.length, P = test ? everyone : real; let names = false;
+  if (!P.length) return app.innerHTML = `<h1>How the class did</h1><p>No one has sent work yet.</p>`;
+  /* First tries come from each student's first piece of work. "In the end" counts all of it. */
+  const one = P.map(p => items(p.work[0])), ever = P.map(p => p.work.map(items)), titles = [...new Set(ever.flat().flatMap(m => [...m.keys()]))];
+  const right = (k, t) => ever[k].some(m => m.get(t)?.tries.some(x => x.right));
+  const label = i => names ? P[i].name : "Student " + (i + 1);
+  function draw() {
+    app.innerHTML = `<h1>How the class did</h1><p>${test ? "No student has sent work yet, so this shows staff tests only." : `${s(P.length, "student")} sent work.`} Names are ${names ? "showing" : "hidden, so you can show this in class"}.</p><div class="row"><button class="go" id="csv">Download class data</button><button id="names">${names ? "Hide" : "Show"} names</button></div>` + titles.map(t => {
+      const did = P.map((p, i) => i).filter(i => one[i].get(t)?.tries.length), a = did.filter(i => one[i].get(t).tries[0].right).length, z = did.filter(i => right(i, t)).length, wrong = {};
+      did.forEach(i => { const f = one[i].get(t).tries[0]; if (!f.right) wrong[f.value] = (wrong[f.value] || 0) + 1; });
+      const said = P.map((p, i) => [i, one[i].get(t)?.replies[0]]).filter(x => x[1]), learn = ever.flat().map(m => m.get(t)?.learn).find(Boolean);
+      const bar = (n, w, c) => `<div class="bar"><span>${w}</span><i class="${c}" style="width:${100 * n / did.length}%"></i><b>${n} of ${did.length}</b></div>`;
+      return `<section><h2>${esc(t)}</h2>${did.length ? bar(a, "Right first time", "a") + bar(z, "Right in the end", "") : ""}${Object.keys(wrong).length ? `<h3>First answers that were not right</h3><ul>${Object.entries(wrong).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([v, n]) => `<li>${esc(v)} (${n})</li>`).join("")}</ul>` : ""}${said.length ? `<details><summary>What students wrote (${said.length})</summary><ul>${said.map(([i, v]) => `<li><strong>${esc(label(i))}:</strong> ${text(v)}</li>`).join("")}</ul></details>` : ""}${learn ? `<p><strong>Learning point:</strong> ${esc(learn)}</p>` : ""}</section>`;
+    }).join("") + `<section><h2>Each student</h2><div class="scroll"><table><tr><th>Student</th>${titles.map(t => `<th>${esc(t)}</th>`).join("")}<th>Time</th><th>Sent</th></tr>${P.map((p, i) => { const w = p.work[p.work.length - 1], m = items(w); return `<tr><td>${esc(label(i))}</td>${titles.map(t => `<td>${status(m.get(t)) || (m.get(t)?.replies.length ? "Wrote" : m.get(t)?.files.length ? "Added a file" : "None")}</td>`).join("")}<td>${mins(time(w))}</td><td>${day(w.date)}</td></tr>`; }).join("")}</table></div></section>`;
+    $("#names").onclick = () => { names = !names; draw(); $("#names").focus(); };
+    $("#csv").onclick = () => { const rows = [["Student", "Submission", "Sent", "Seconds", "Item", "Action", "Value", "Result"], ...P.flatMap((p, i) => p.work.flatMap((w, n) => w.rows.map(r => [label(i), n + 1, w.date.toISOString(), ...r])))], a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([LMS.toCSV(rows)], { type: "text/csv" })); a.download = "class-data.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  }
+  draw();
+}
+LMS.connect(RECAP.assignment).then(async me => {
+  if (me.preview) return app.innerHTML = `<h1>${esc(RECAP.title)}</h1><p>Preview only. Your work appears here when this opens in Brightspace.</p>`;
+  if (me.error) throw new Error(me.error);
+  me.staff ? teacher(await LMS.everyone()) : student(await LMS.mine());
+}).catch(e => { app.innerHTML = `<h1>${esc(RECAP.title)}</h1><p class="no" role="alert">${esc(e instanceof Error && e.message ? e.message : "This page could not read the work. Reload it to try again.")}</p>`; });
+})();
+</script>
+</body>
+</html>

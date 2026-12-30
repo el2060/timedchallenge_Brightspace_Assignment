@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning app</title>
+<script>
+/* EDIT THIS PART. The activities below are samples. Types: "choice", "slider", "text" and "file". */
+const APP = {
+title: "Stay safe online",
+intro: "Four quick activities. You get feedback after each one.",
+/* Must be exactly the same as the name of your Brightspace assignment, in the same course. */
+assignment: "[ASSIGNMENT NAME]",
+activities: [
+{ type: "choice", title: "The urgent email", text: "An email says your account closes in one hour unless you click a link. What do you do?",
+  options: [
+  { text: "Click the link quickly", say: "That is what the sender wants. Hurry is a warning sign." },
+  { text: "Reply to ask if it is real", say: "A reply tells the sender that your address works." },
+  { text: "Open the official site yourself and check", right: true, say: "You checked at the source and did not use the link." }],
+  learn: "Real organisations do not rush you through a link. Go to the site yourself." },
+{ type: "slider", title: "A strong password", text: "How long should your password be?", min: 4, max: 24, start: 6, unit: "characters", right: [14, 24],
+  low: "Too short. A computer could guess it.", high: "", good: "Long enough to be very hard to guess.",
+  learn: "Length matters most. A few random words are strong and easy to remember." },
+{ type: "text", title: "Tell a friend", text: "Your friend uses one password everywhere. What would you say to them?", good: "If one site leaks it, every account is open. Use a different password for each, and a password manager to remember them.",
+  learn: "One password, one account." },
+{ type: "file", title: "Show your settings", text: "Add a screenshot of a security setting you turned on. Hide any personal details first.", learn: "Two-step login protects you even if your password leaks." }
+]
+};
+</script>
+<style>
+:root{--ink:#14323f;--soft:#456270;--sky:#dff1f7;--card:#fff;--go:#ffb627;--ok:#1c7c54;--okbg:#d9f2e3;--no:#a3341f;--nobg:#ffe4dc}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--sky);color:var(--ink);font:1.125rem/1.5 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+main{max-width:42rem;margin:auto;padding:clamp(1.5rem,6vw,4rem) 1.25rem 4rem}
+h1{font-size:clamp(2.2rem,8vw,3.6rem);line-height:1.05;letter-spacing:-.02em;margin:0 0 1rem}
+h2{font-size:1.8rem;line-height:1.15;margin:0 0 .6rem}
+p{margin:0 0 1rem}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:.75rem 1.4rem;background:var(--card);font-weight:700}
+.go{background:var(--go)}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.steps{display:flex;gap:.5rem;list-style:none;padding:0;margin:0 0 2rem}
+.steps li{flex:1;height:.6rem;border-radius:9px;background:#b9dbe6}.steps .done{background:var(--ok)}.steps .now{background:var(--go)}
+.options{display:grid;gap:.7rem;margin:1.4rem 0}
+.options button{text-align:left;font-weight:400;padding:1rem 1.2rem}
+.options .right{background:var(--okbg)}.options .wrong{background:var(--nobg)}
+textarea{width:100%;min-height:8rem;border:2px solid #7fa6b5;border-radius:12px;padding:.8rem}
+input[type=range]{width:100%;height:2.5rem;accent-color:var(--ok)}
+.value{font-size:2rem;font-weight:700}
+.say{border-radius:12px;padding:1rem 1.2rem;margin:1.2rem 0;background:var(--nobg)}.say.ok{background:var(--okbg)}.say p:last-child{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;margin-top:1.4rem}
+.msg{color:var(--no);font-weight:700}.note{color:var(--soft)}
+</style>
+</head>
+<body>
+<main id="app"><p>Loading. If this message stays, reload the page.</p></main>
+<script>
+/* ===== BRIGHTSPACE KIT: START. Do not change this part. ===== */
+const LMS = (() => {
+let base = "", me = { name: "Preview", staff: false, preview: true, error: "" }, KEY = "lms-preview", data = { start: 0, rows: [] };
+const get = async u => { const r = await fetch(u); if (!r.ok) throw r.status; return r; };
+const load = k => { try { return JSON.parse(localStorage.getItem(KEY + k)); } catch { return null; } };
+const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
+const list = x => Array.isArray(x) ? x : x ? [x] : [];
+
+/* Find out who is here and link to the assignment with this exact name. Call it once, before anything else. */
+async function connect(assignment) {
+  const course = (location.pathname.match(/\/enforced\/(\d+)/) || [])[1];
+  if (course) {
+    me = { name: "", staff: false, preview: false, error: "This page could not reach Brightspace. Reload it, or tell your tutor." };
+    try {
+      const v = await (await get("/d2l/api/versions/")).json(), ver = p => v.find(x => x.ProductCode === p).LatestVersion;
+      const who = await (await get("/d2l/api/lp/" + ver("lp") + "/users/whoami")).json(), all = "/d2l/api/le/" + ver("le") + "/" + course + "/dropbox/folders/";
+      me.name = (who.FirstName + " " + who.LastName).trim(); KEY = "lms-" + course + "-" + who.Identifier + "-" + assignment;
+      const f = (await (await get(all)).json()).find(x => x.Name.trim() === assignment.trim());
+      if (f) { base = all + f.Id + "/submissions/"; me.staff = f.TotalUsers >= 0; me.error = ""; }
+      else me.error = `No assignment named "${assignment}" is open to you in this course. Tell your tutor.`;
+    } catch {}
+  } else KEY += "-" + assignment;
+  data = load("-log") || data;
+  return me;
+}
+
+/* Record one action as one row of data. result is "right", "not yet" or "". */
+function log(item, action, value = "", result = "") {
+  if (!data.start) data.start = Date.now();
+  data.rows.push([Math.round((Date.now() - data.start) / 1000), item, action, String(value), result]); save("-log", data);
+}
+const cell = v => { v = String(v ?? ""); return '"' + (/^[=+@-]/.test(v) ? "'" : "") + v.replace(/"/g, '""') + '"'; };
+const toCSV = rows => "\ufeff" + rows.map(r => r.map(cell).join(",")).join("\r\n");
+function fromCSV(t) {
+  const out = []; let r = [], c = "", q = false; t = t.replace(/^\ufeff/, "");
+  const end = () => { r.push(c.replace(/^'(?=[=+@-])/, "")); c = ""; };
+  for (let i = 0; i < t.length; i++) { const x = t[i]; if (q) { if (x !== '"') c += x; else if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else if (x === '"') q = true; else if (x === ",") end(); else if (x === "\n") { end(); out.push(r); r = []; } else if (x !== "\r") c += x; }
+  if (c || r.length) { end(); out.push(r); } return out;
+}
+
+/* Send a readable summary, any files, and every logged row as data.csv. Returns the time it was received. */
+async function send(summary, files = []) {
+  if (me.error) throw new Error(me.error);
+  if (me.preview) return "";
+  const B = "lms" + Date.now() + Math.random().toString(36).slice(2), nl = "\r\n", clean = s => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.,'()@-]+/g, " ").trim();
+  const all = [[(clean(me.name) || "Student") + " - data.csv", "text/csv", new Blob([toCSV([["Seconds", "Item", "Action", "Value", "Result"], ...data.rows])])], ...files.map((f, i) => [`${i + 1} - ${clean(f.name) || "file"}`, f.type || "application/octet-stream", f])];
+  const parts = ["--" + B + nl + "Content-Type: application/json" + nl + nl + JSON.stringify({ Text: "", Html: summary }) + nl];
+  all.forEach(([n, t, b], i) => parts.push("--" + B + nl + `Content-Disposition: form-data; name="file${i}"; filename="${n}"` + nl + "Content-Type: " + t + nl + nl, b, nl));
+  parts.push("--" + B + "--" + nl);
+  let r; try { r = await fetch(base + "mysubmissions/", { method: "POST", headers: { "Content-Type": "multipart/mixed; boundary=" + B, "X-Csrf-Token": localStorage.getItem("XSRF.Token") }, body: new Blob(parts) }); } catch { throw new Error("Not sent. Check your connection and try again. Your work is still saved here."); }
+  if (r.status === 403) throw new Error(me.staff ? "Staff cannot submit. Choose View as Student in your account menu first." : "Brightspace did not accept this from your login. Tell your tutor.");
+  if (!r.ok) throw new Error("Not sent. Try again. Your work is still saved here.");
+  return new Date(r.headers.get("Date") || Date.now()).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true });
+}
+function restart() { data = { start: 0, rows: [] }; save("-log", null); }
+
+/* Read submissions back, oldest first: { date, rows, files }. */
+async function read(subs) {
+  const out = [];
+  for (const s of [...list(subs)].sort((a, b) => a.SubmissionDate < b.SubmissionDate ? -1 : 1)) {
+    const files = list(s.Files).filter(f => !f.IsDeleted).map(f => ({ name: f.FileName, url: base + s.Id + "/files/" + f.FileId })), d = files.find(f => /data\.csv$/i.test(f.name));
+    if (d) out.push({ date: new Date(s.SubmissionDate), rows: fromCSV(await (await get(d.url)).text()).slice(1).filter(r => r.length === 5), files: files.filter(f => f !== d) });
+  }
+  return out;
+}
+/* Students: their own work. */
+const mine = async () => read(list(await (await get(base + "mysubmissions/")).json()).flatMap(e => list(e.Submissions)));
+/* Staff: everyone's work. Brightspace returns only a student's own work if a student tries this. */
+async function everyone() {
+  const all = list(await (await get(base)).json()).filter(e => list(e.Submissions).length), out = []; let i = 0;
+  await Promise.all([1, 2, 3, 4].map(async () => { while (i < all.length) { const n = i++, e = all[n]; out[n] = { name: e.Entity.DisplayName || "Unnamed", student: e.Entity.Active !== false, work: await read(e.Submissions) }; } }));
+  return out.filter(p => p.work.length);
+}
+return { connect, log, send, restart, mine, everyone, save, load, toCSV };
+})();
+/* ===== BRIGHTSPACE KIT: END ===== */
+
+/* ===== YOUR APP: START. Redesign this part as you like. Keep the LMS.log and LMS.send calls. ===== */
+(() => {
+const app = document.getElementById("app"), $ = q => app.querySelector(q), A = APP.activities;
+const esc = s => String(s).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
+const blank = () => ({ at: -1, answers: {}, sent: "" });
+let S = blank(), me, files = {};
+const keep = () => LMS.save("-app", S), go = n => { S.at = n; keep(); draw(); };
+const said = (ok, text, learn) => `<div class="say ${ok ? "ok" : ""}" role="status"><p>${esc(text)}</p>${learn ? `<p><strong>Remember:</strong> ${esc(learn)}</p>` : ""}</div>`;
+
+function draw() {
+  const a = A[S.at];
+  app.innerHTML = S.at < 0 ? home() : a ? `<ol class="steps" aria-label="Activity ${S.at + 1} of ${A.length}">${A.map((x, i) => `<li class="${i < S.at ? "done" : i === S.at ? "now" : ""}"></li>`).join("")}</ol><h2>${esc(a.title)}</h2><p>${esc(a.text)}</p><div id="do"></div><div id="say"></div><div class="row" id="next"></div>` : S.sent ? done() : finish();
+  scrollTo(0, 0);
+  if (a) kinds[a.type](a, S.at);
+  if ($("#start")) $("#start").onclick = () => { if (!S.answers.begun) { S.answers.begun = 1; LMS.log("App", "Started"); } go(0); };
+  if ($("#send")) $("#send").onclick = send;
+  if ($("#back")) $("#back").onclick = () => go(0);
+  if ($("#again")) $("#again").onclick = () => { S = blank(); files = {}; LMS.restart(); keep(); draw(); };
+}
+const home = () => `<h1>${esc(APP.title)}</h1><p>${esc(APP.intro)}</p><div class="row"><button class="go" id="start">Start</button></div>${me.error ? `<p class="msg" role="alert">${esc(me.error)}</p>` : ""}${me.preview ? `<p class="note"><br>Preview only. Work is sent when this opens in Brightspace.</p>` : me.staff ? `<p class="note"><br>You are signed in as staff. Choose View as Student to submit.</p>` : ""}`;
+const finish = () => `<h2>Ready to send?</h2><p>Your tutor receives your answers, files and tries.</p><div class="row"><button class="go" id="send">Send my work</button><button id="back">Look through again</button></div><p class="msg" id="msg" role="alert"></p>`;
+const done = () => `<h2>Sent</h2><p>${S.sent === "preview" ? "This was a preview, so nothing was sent." : `Your tutor received your work on ${esc(S.sent)}.`}</p>${said(true, "What to remember:")}<ul>${A.map(a => `<li>${esc(a.learn)}</li>`).join("")}</ul><div class="row"><button id="again">Start again</button></div>`;
+
+function next(a, i) { $("#next").innerHTML = `<button class="go">${i + 1 < A.length ? "Next" : "Finish"}</button>`; $("#next button").onclick = () => go(i + 1); }
+function learned(a, i) { if (!S.answers["l" + i]) { S.answers["l" + i] = 1; LMS.log(a.title, "Learning point", a.learn); keep(); } }
+const kinds = {
+  choice(a, i) {
+    $("#do").innerHTML = `<div class="options">${a.options.map(o => `<button>${esc(o.text)}</button>`).join("")}</div>`;
+    const b = [...$("#do").querySelectorAll("button")], show = n => { const o = a.options[n]; b.forEach((x, k) => x.className = k === n ? o.right ? "right" : "wrong" : ""); $("#say").innerHTML = said(o.right, o.say, o.right && a.learn); next(a, i); };
+    b.forEach((x, n) => x.onclick = () => { const o = a.options[n]; LMS.log(a.title, "Answered", o.text, o.right ? "right" : "not yet"); S.answers[i] = n; if (o.right) learned(a, i); keep(); show(n); });
+    if (i in S.answers) show(S.answers[i]);
+  },
+  slider(a, i) {
+    const v = S.answers[i] ?? a.start, judge = n => n < a.right[0] ? [false, a.low] : n > a.right[1] ? [false, a.high] : [true, a.good];
+    $("#do").innerHTML = `<p class="value"><span id="v">${v}</span> ${esc(a.unit)}</p><input type="range" min="${a.min}" max="${a.max}" value="${v}" aria-label="${esc(a.title)}"><div class="row"><button class="go">Check</button></div>`;
+    const r = $("#do input"), show = n => { const [ok, t] = judge(n); $("#say").innerHTML = said(ok, t, ok && a.learn); next(a, i); };
+    r.oninput = () => $("#v").textContent = r.value;
+    $("#do button").onclick = () => { const n = +r.value, ok = judge(n)[0]; LMS.log(a.title, "Answered", n + " " + a.unit, ok ? "right" : "not yet"); S.answers[i] = n; if (ok) learned(a, i); keep(); show(n); };
+    if (i in S.answers) show(S.answers[i]);
+  },
+  text(a, i) {
+    $("#do").innerHTML = `<textarea maxlength="1000" aria-label="Your answer">${esc(S.answers[i] || "")}</textarea><div class="row"><button class="go">Save my answer</button></div>`;
+    const t = $("#do textarea"), show = () => { $("#say").innerHTML = said(true, "A good answer: " + a.good, a.learn); next(a, i); };
+    $("#do button").onclick = () => { const v = t.value.trim(); if (!v) { $("#say").innerHTML = said(false, "Type a short answer first."); return t.focus(); } if (v !== S.answers[i]) LMS.log(a.title, "Replied", v); S.answers[i] = v; learned(a, i); keep(); show(); };
+    if (S.answers[i]) show();
+  },
+  file(a, i) {
+    $("#do").innerHTML = `<input type="file" accept="image/*,.pdf" aria-label="Your file"><p class="note" id="f">${files[i] ? esc(files[i].name) + " is ready to send." : S.answers[i] ? "The page was reloaded. Please choose your file again." : ""}</p>`;
+    $("#do input").onchange = e => { const f = e.target.files[0]; if (!f) return; if (f.size > 2e7) { $("#f").textContent = "Choose a file under 20 MB."; return; } files[i] = f; S.answers[i] = f.name; LMS.log(a.title, "Uploaded", f.name); learned(a, i); keep(); $("#f").textContent = f.name + " is ready to send."; $("#say").innerHTML = said(true, "Got it.", a.learn); next(a, i); };
+    next(a, i);
+  }
+};
+async function send() {
+  const b = $("#send"), m = $("#msg"), lost = A.findIndex((a, i) => a.type === "file" && S.answers[i] && !files[i]);
+  if (lost >= 0) { go(lost); return; }
+  b.disabled = true; b.textContent = "Sending"; m.textContent = "";
+  const answer = (a, i) => a.type === "choice" ? a.options[S.answers[i]]?.text : a.type === "slider" ? S.answers[i] !== undefined && S.answers[i] + " " + a.unit : S.answers[i];
+  try { S.sent = await LMS.send(A.map((a, i) => `<p><strong>${esc(a.title)}</strong><br>${esc(answer(a, i) || "No answer").replace(/\n/g, "<br>")}</p>`).join(""), Object.values(files)) || "preview"; keep(); draw(); }
+  catch (e) { b.disabled = false; b.textContent = "Send my work"; m.textContent = e.message; }
+}
+LMS.connect(APP.assignment).then(x => { me = x; S = Object.assign(blank(), LMS.load("-app")); draw(); });
+})();
+/* ===== YOUR APP: END ===== */
+</script>
+</body>
+</html>

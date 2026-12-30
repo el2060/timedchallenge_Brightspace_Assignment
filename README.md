@@ -10,6 +10,8 @@ Give students a timed activity on a page you design, and receive their work in a
 
 You need edit access to your Brightspace course. There is nothing to install or host.
 
+**Want something other than a timed challenge?** Go to **[Build your own learning app](build-your-own-app.md)**. It shows how to make any interactive app or game for Brightspace, save student answers, files and actions to an assignment, and add a recap page with class analytics.
+
 ## Step 1: Set up the assignment
 
 1. In your course, go to **Assessment > Assignments** and create a new assignment.

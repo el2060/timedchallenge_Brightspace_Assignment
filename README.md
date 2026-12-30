@@ -10,7 +10,7 @@ Give students a timed activity on a page you design, and receive their work in a
 
 You need edit access to your Brightspace course. There is nothing to install or host.
 
-**Want something other than a timed challenge?** Go to **[Build your own learning app](build-your-own-app.md)**. It shows how to make any interactive app or game for Brightspace, save student answers, files and actions to an assignment, and add a recap page with class analytics.
+**Want something other than a timed challenge?** Go to **[Build your own learning app](build-your-own-app.md)**. It shows how to make an interactive app or game for Brightspace, or adapt one you already have. Students' answers, files, actions and scores go to an assignment, and a recap page shows how the class did.
 
 ## Step 1: Set up the assignment
 
@@ -158,5 +158,8 @@ Students see only their own work. If they submitted more than once, they see the
 | [timed-challenge-starter.html](timed-challenge-starter.html) | The source to design from |
 | [my-exit-tickets.html](my-exit-tickets.html) | The page where students see their own submitted work |
 | [demo-challenge.html](demo-challenge.html) | Demo version with a "skip ahead" button. Do not use it with students |
+| [build-your-own-app.md](build-your-own-app.md) | The guide for any other app or game |
+| [app-starter.html](app-starter.html) | The source for your own app |
+| [app-recap.html](app-recap.html) | The recap and class view for your own app |
 
-The demo version and My exit tickets were tested in a Brightspace sandbox using View as Student. The files here with placeholders were tested against a simulated Brightspace, so do Step 4 before using them.
+The demo version and My exit tickets were tested in a Brightspace sandbox using View as Student. The files for this page that have placeholders were tested against a simulated Brightspace, so do Step 4 before using them. The app guide has its own test notes.

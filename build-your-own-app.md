@@ -195,4 +195,8 @@ Test again each time you change the code.
 
 ## How this was tested
 
-The app, recap and class view were tested from start to finish on a simulated Brightspace. On a real Brightspace course, only connecting to an assignment and reading submissions were tested with these two files. The several-files route in Step 4 was not tested. Do Step 6 in your own course before you use an app with students.
+- **On a real Brightspace course, using View as Student:** sending answers and an image, the student recap, and the staff class view with one test submission. The two files were added to the course as HTML files.
+- **On a simulated Brightspace only:** the class view with several students, and **Download class data**.
+- **Not tested:** the several-files route in Step 4.
+
+Do Step 6 in your own course before you use an app with students.
